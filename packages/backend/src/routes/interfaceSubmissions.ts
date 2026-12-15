@@ -1,3 +1,4 @@
+import { recordPassed } from "../progress/evidence";
 // ============================================================================
 // POST /api/interface-submissions/:scenarioId/grade
 // POST /api/interface-submissions/:scenarioId/feedback
@@ -27,7 +28,9 @@ interfaceSubmissionsRouter.post("/:scenarioId/grade", (req, res) => {
   try {
     const submission = parseInterfaceSubmission(req.body);
     ensureScenarioMatches(req.params.scenarioId, submission.scenarioId);
-    res.json(gradeInterfaceSubmission(scenario, submission));
+    const report = gradeInterfaceSubmission(scenario, submission);
+    recordPassed(res,"fortigate",scenario.id,report.overallPassed);
+    res.json(report);
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Invalid submission" });
   }
@@ -44,6 +47,7 @@ interfaceSubmissionsRouter.post("/:scenarioId/feedback", async (req, res) => {
   } catch (err) {
     return res.status(400).json({ error: err instanceof Error ? err.message : "Invalid submission" });
   }
+  recordPassed(res,"fortigate",scenario.id,report.overallPassed);
   if (report.overallPassed) return res.json({ report });
   const hint = await getFeedbackForInterfaceReport(scenario.title, report);
   res.json({ report, aiRemark: hint.text, remarkSource: hint.source });

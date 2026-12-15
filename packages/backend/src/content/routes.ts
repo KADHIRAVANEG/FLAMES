@@ -1,3 +1,4 @@
+import { recordPassed } from "../progress/evidence";
 import { validateConfigurationExercise, gradeConfigurationExercise } from "@fortisim/engine";
 import { validatePolicyExercise, testPolicyExercise } from "./policyExercise";
 import { ContentError } from "./store";
@@ -66,13 +67,13 @@ export function studentContentRouter(content: ContentStore) {
     try { res.json(content.publicConfigurationExercise(req.params.id)); } catch (error) { next(error); }
   });
   router.post("/lessons/:id/configuration/grade", (req, res, next) => {
-    try { res.json(content.gradeConfiguration(req.params.id, req.body?.config, req.body?.version)); } catch (error) { next(error); }
+    try { const report=content.gradeConfiguration(req.params.id, req.body?.config, req.body?.version); const vendor=content.publicLesson(req.params.id).vendor; recordPassed(res,vendor,req.params.id,report.overallPassed); res.json(report); } catch (error) { next(error); }
   });
   router.get("/lessons/:id", (req, res, next) => {
     try { res.json(content.publicLesson(req.params.id)); } catch (error) { next(error); }
   });
   router.post("/lessons/:id/grade", (req, res, next) => {
-    try { res.json(content.grade(req.params.id, req.body?.answers)); } catch (error) { next(error); }
+    try { const report=content.grade(req.params.id, req.body?.answers); const lesson=content.publicLesson(req.params.id); recordPassed(res,lesson.vendor,req.params.id,report.overallPassed,lesson.tasks.length?"knowledge-check":"reading"); res.json(report); } catch (error) { next(error); }
   });
   return router;
 }

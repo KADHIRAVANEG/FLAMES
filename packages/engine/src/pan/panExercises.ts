@@ -1,3 +1,5 @@
+import { gradePanInterfaces } from "./interfaceGrader";
+import { gradePanPorts } from "./portGrader";
 import { ipMatchesAddressValue } from "../policy/matching";
 /** Simplified teaching models, not a complete PAN-OS dataplane or configuration schema. */
 export interface PanSecurityRule { id: number; name: string; srcZone: string; dstZone: string; apps: string[]; action: "allow" | "deny"; }
@@ -110,6 +112,12 @@ export function gradePanExercise(taskId: string, config: unknown) {
   if (!Array.isArray(config) || config.length > 100 || config.some(entry => !entry || typeof entry !== "object")) throw new Error("Configuration must contain up to 100 objects.");
   const text = (value: unknown): value is string => typeof value === "string" && value.length <= 200;
   const strings = (value: unknown) => Array.isArray(value) && value.length <= 50 && value.every(text);
+  if(taskId==='pan-iface-01'||taskId==='pan-port-01'||taskId==='pan-port-02') {
+    if(config.some(row=>!text(row.id)||!text(row.zone))||new Set(config.map(row=>row.id)).size!==config.length||config.some(row=>!/^ethernet1\/[1-8]$|^management$/.test(row.id)))throw new Error("Invalid or duplicate PAN interface IDs.");
+    if(taskId==='pan-iface-01'&&config.some(row=>!text(row.type)||!text(row.ip)))throw new Error("Invalid PAN interface settings.");
+    const results=taskId==='pan-iface-01'?gradePanInterfaces(config):gradePanPorts(taskId,config);
+    return {results,overallPassed:results.every(check=>check.pass)};
+  }
   let checks: { desc: string; fn: (config: any[]) => boolean }[] | undefined;
   if (taskId.startsWith("pan-sec-")) {
     if (config.some(entry => !text(entry.srcZone) || !text(entry.dstZone) || !strings(entry.apps) || !["allow", "deny"].includes(entry.action))) throw new Error("Invalid security policy configuration.");

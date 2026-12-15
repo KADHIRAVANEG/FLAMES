@@ -232,6 +232,10 @@ export class ContentStore {
     }
     throw new ContentError(404, "This lesson is not published.");
   }
+  completionVersion(id: string): string {
+    const {lesson}=this.lesson(id);
+    return createHash("sha256").update(JSON.stringify(lesson)).digest("hex");
+  }
   publicLesson(id: string): PublicLesson {
     const { lesson, module } = this.lesson(id);
     return { ...(lesson.topology ? { topology: lesson.topology } : {}), id: lesson.id, title: lesson.title, summary: lesson.summary, minutes: lesson.minutes, level: lesson.level, body: lesson.body, kind: lesson.kind ?? "reading", moduleId: module.id, vendor: module.vendor, tasks: lesson.tasks.map(({ id, type, prompt, choices }) => ({ id, type, prompt, choices: type === "choice" ? choices : [] })) };

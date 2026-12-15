@@ -1,3 +1,4 @@
+import { recordPassed } from "../progress/evidence";
 import { Router } from "express";
 import fs from "fs";
 import path from "path";
@@ -25,7 +26,7 @@ panRouter.get("/model", (_req, res) => {
 });
 
 panRouter.post("/grade/:taskId", (req, res) => {
-  try { res.json(gradePanExercise(req.params.taskId, req.body?.config)); }
+  try { const report=gradePanExercise(req.params.taskId, req.body?.config); recordPassed(res,"paloalto",req.params.taskId,report.overallPassed); res.json(report); }
   catch (error) { res.status(400).json({ error: error instanceof Error ? error.message : "Invalid configuration." }); }
 });
 
