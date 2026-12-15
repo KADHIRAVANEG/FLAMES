@@ -1,0 +1,10 @@
+# Copy to an ignored local file, chmod 600, and use --env-file.
+FRONTEND_ORIGIN=https://your-flames-project.vercel.app
+API_HOSTNAME=api.your-domain.example
+TLS_EMAIL=operator@your-college.example
+INSTRUCTOR_EMAIL=instructor@your-college.example
+INSTRUCTOR_PASSWORD=
+ALLOW_REGISTRATION=false
+NVIDIA_NIM_BASE_URL=
+NVIDIA_NIM_API_KEY=
+NVIDIA_NIM_MODEL=
