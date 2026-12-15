@@ -48,7 +48,7 @@ Update using the same environment/project name, rebuild, and repeat the smoke ch
 
 Run `npm run verify` for the current checkout. It builds the shared engine and API, runs package-owned engine/API/frontend tests, and type-checks/builds the SPA. Local API tests require a temporary localhost listener. A clean dependency install is required after changing branches or manifests.
 
-CI also validates production Compose configuration and builds both production images. Before release, perform the live HTTPS/account/progress smoke checks above and manual browser/mobile/WebGL checks in [the release checklist](RELEASE_CHECKLIST.md). Unit and static-render tests do not establish visual socket alignment or production TLS readiness.
+The manually triggered extended workflow validates production Compose configuration and builds both production images. Automatic CI runs code/build/documentation verification. Before release, perform the live HTTPS/account/progress smoke checks above and manual browser/mobile/WebGL checks in [the release checklist](RELEASE_CHECKLIST.md). Unit and static-render tests do not establish visual socket alignment or production TLS readiness.
 
 `vercel.json` is a separate hosting configuration. The current backend uses a local SQLite file and in-memory question/rate-limit stores; ephemeral or independently scaled serverless instances do not provide the persistence and shared state assumed by the classroom flow. The documented persistent Compose deployment remains the reference topology.
 
@@ -84,3 +84,5 @@ ALLOW_REGISTRATION=false
 Use Node.js 22.x or a supported newer runtime with `node:sqlite`. Remove old `DATABASE_PATH`/`CONTENT_DATABASE_PATH` overrides that point to read-only locations, or explicitly set `/tmp/flames-demo/fortisim.sqlite` and `/tmp/flames-demo/content.sqlite`. Do not set `ACADEMY_*` values unless a reachable Academy is actually being used. If admin editing is required, configure `INSTRUCTOR_EMAIL` and a unique `INSTRUCTOR_PASSWORD` of at least 12 characters through Vercel's private environment settings, not committed source. Remove invalid/incomplete bootstrap instructor variables if only guest demonstration is needed.
 
 Redeploy after changing environment variables. Verify `/api/health` and `/api/integration/config` return JSON before opening a course. A `FUNCTION_INVOCATION_FAILED` response is a function startup/runtime failure; use Vercel runtime logs for the exact exception if it persists. Vercel credentials are not stored in this repository, so the local fix does not establish a successful remote deployment.
+
+For the permanent standalone demo, use the prepared [persistent backend and Vercel proxy guide](PERSISTENT_BACKEND.md). The temporary Vercel function configuration remains until a dedicated HTTPS API is ready.

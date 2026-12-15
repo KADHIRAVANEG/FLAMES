@@ -71,3 +71,7 @@ To change Docker `env_file` settings, recreate the backend (`docker compose up -
 Automatic push/PR verification runs dependency installation, documentation link checks, package tests, TypeScript checks and the frontend build. It does not install browsers or build deployment images. Superseded runs on the same ref are cancelled.
 
 For extended checks, open **Actions → Optional browser and deployment checks → Run workflow**, select the branch, then choose `browsers` or `deployment`. Browser checks run Chromium and Firefox and retain failure artifacts for seven days. Deployment checks validate both Compose configurations and build the production images; they do not deploy to AWS. These checks are manual and remain separate from basic verification.
+
+## Completion evidence and certificate migration
+
+This update adds `completion_evidence/1` and `certificates/2` to the content database. Back up both standalone databases together before upgrading; the content snapshot includes grading evidence and correction audit history. Older application versions refuse newer checksummed schemas, so roll back code and its matched pre-upgrade database snapshot together. Existing issued records remain historical; older progress without server evidence must be rechecked before new issuance. No migration invents evidence from imported progress. See [certificate semantics](CERTIFICATES.md).

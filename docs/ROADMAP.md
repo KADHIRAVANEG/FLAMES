@@ -18,7 +18,7 @@ The prioritized acceptance list is [TODO.md](../TODO.md). This page separates im
 
 See the [application flow](APPLICATION_FLOW.md) and feature guides for model boundaries. Simulator completion is practice progress, not a certified assessment score.
 
-- Per-vendor internal college completion certificates, staff-editable designs/backgrounds, live previews and required roll numbers; see [certificates](CERTIFICATES.md).
+- Per-vendor internal college completion certificates, server-observed completion evidence, explicit issuance, PDF/SVG downloads, audited staff corrections, editable designs/backgrounds, live previews and required roll numbers; see [certificates](CERTIFICATES.md).
 
 ## Environment-dependent acceptance
 

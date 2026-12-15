@@ -135,3 +135,7 @@ The updated adapter adds admin-only `POST /api/integrations/fortisim/classroom/p
 ## Roll numbers for internal completion certificates
 
 The authenticated `/auth/me` user must supply a string `rollNumber` or `roll_number` (up to 64 characters) for certificate issuance. Map the existing authoritative Academy college roll-number field in that response; do not infer it from username/email and do not allow FLAMES clients to overwrite it. Missing roll numbers keep new certificates unavailable until staff update the parent profile. Existing login/progress behavior does not require the optional field. [Certificate details](CERTIFICATES.md) explain current practice-progress semantics and the fixed internal-use disclaimer. This contract must be checked against the actual deployed Academy version.
+
+## Server-observed completion evidence
+
+New FLAMES certificate issuance requires both Academy-owned saved progress and a successful FLAMES server-observed grade or correct knowledge check for each task. This evidence is stored in the FLAMES content database under the Academy origin and student ID; it is an audit of FLAMES evaluations, not a competing login/progress database. Imported historical parent progress alone is insufficient for new issuance. Students must recheck older tasks. Parent progress writes/launch behavior remain unchanged. Existing issued certificates stay available as historical records.

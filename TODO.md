@@ -165,3 +165,16 @@ Standalone self-service password recovery is conditional on keeping local accoun
 - Update this checklist and [updation.md](updation.md) when work is completed; record actual evidence rather than assuming deployment success.
 
 Current human/device and deployment-dependent evidence is tracked in [non-AWS acceptance](docs/acceptance/NON_AWS_ACCEPTANCE.md). Scope decisions for identity, certified assessment and scaling are in [identity/assessment](docs/decisions/0001-identity-and-assessment-boundaries.md) and [runtime](docs/decisions/0002-single-instance-runtime.md).
+
+## 2026-12-15 maintenance delivery
+
+- [x] Update router dependencies and remove the obsolete development watcher dependency chain.
+- [x] Type-check the root Vercel entry point during backend builds.
+- [x] Record authenticated server grading/knowledge/reading evidence for new certificate eligibility, with version and identity boundaries.
+- [x] Make eligibility GET requests read-only and certificate issuance an explicit POST.
+- [x] Add PDF/SVG export and audited staff corrections/reissue.
+- [x] Catch invalid certificate design inputs and provide settings-load retry.
+- [x] Format certificate/topology tools and extract reusable request/export/issued-record components.
+- [x] Prepare isolated persistent API/HTTPS gateway and static Vercel proxy configuration.
+- [ ] Activate the persistent deployment after an approved server/hostname is supplied (user chose deploy later).
+- [ ] Complete user UI, screen-reader, real-device and instructor/student acceptance using the review matrix.

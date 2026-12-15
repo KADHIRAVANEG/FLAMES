@@ -57,3 +57,5 @@ The student learning guide is hidden by default. Administrators enable it for bo
 - [Non-AWS acceptance and human review](acceptance/NON_AWS_ACCEPTANCE.md)
 - [Identity and assessment decision](decisions/0001-identity-and-assessment-boundaries.md)
 - [Single-instance runtime decision](decisions/0002-single-instance-runtime.md)
+
+- [Persistent backend and Vercel proxy](PERSISTENT_BACKEND.md) — prepared configuration, HTTPS, isolated storage and deployment acceptance
