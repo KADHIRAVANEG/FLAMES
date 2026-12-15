@@ -18,7 +18,7 @@ export const panKnowledgeCheck = async (req: Request, res: Response) => {
   if (!Object.prototype.hasOwnProperty.call(TASK_CONCEPTS, req.params.taskId)) { res.status(404).json({ error: "Unknown PAN knowledge-check task." }); return; }
   try {
     const question = await generatePanKnowledgeCheck(req.params.taskId);
-    res.json({ ...hideAnswer(shuffleChoices(question)), source: question.source ?? "ai" });
+    res.json({ ...hideAnswer(shuffleChoices(question), {owner:res.locals.completionOwner,vendor:"paloalto",taskId:req.params.taskId}), source: question.source ?? "ai" });
   } catch (err: unknown) {
     res.status(503).json({ error: "Knowledge check is unavailable. Try again later." });
   }
@@ -26,7 +26,7 @@ export const panKnowledgeCheck = async (req: Request, res: Response) => {
 
 export const panKnowledgeCheckAnswer = (req: Request, res: Response) => {
   try {
-    res.json({ correct: checkAnswer(req.body?.questionId, req.body?.selectedIndex) });
+    res.json({ correct: checkAnswer(req.body?.questionId, req.body?.selectedIndex, {owner:res.locals.completionOwner,vendor:"paloalto"}, binding => res.locals.recordCompletion?.(binding.vendor,binding.taskId,"knowledge-check")) });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Invalid answer" });
   }

@@ -1,3 +1,5 @@
+import { routingSubmissionsRouter } from "./routes/routingSubmissions";
+import { CompletionEvidence, identityScope, attachCompletionRecorder } from "./progress/evidence";
 import { certificatesRouter } from "./certificates/routes";
 import { Diagnostics } from "./diagnostics";
 import { schemaStatus } from "./db/migrations";
@@ -25,6 +27,7 @@ import { PlatformStore } from "./platform/store";
 export function createApp(store: PlatformStore, content = new ContentStore(":memory:"), diagnostics = new Diagnostics()) {
   const app = express();
   const integration = integrationConfig();
+  const evidence = new CompletionEvidence(content, identityScope(integration.mode === "academy"));
   const groups = new ClassroomStore(content.db, integration.mode === "academy" ? `academy:${integration.parentOrigin}` : "standalone");
   store.setCompletionResolver((platform, id) => content.isPublishedLesson(platform, id));
   app.disable("x-powered-by");
@@ -59,6 +62,7 @@ export function createApp(store: PlatformStore, content = new ContentStore(":mem
       } catch (error) { next(error); }
     });
   }
+  app.use("/api", (req,res,next) => { attachCompletionRecorder(req,res,store,evidence,integration.mode === "academy"); next(); });
   // Bound tutoring costs and question-store pressure without blocking ordinary navigation.
   const tutorRequests = new Map<string, { count: number; until: number }>();
   app.use("/api", (req, res, next) => {
@@ -82,7 +86,7 @@ export function createApp(store: PlatformStore, content = new ContentStore(":mem
     }
     next();
   });
-  app.use("/api/certificates", certificatesRouter(store, content, integration.mode === "academy"));
+  app.use("/api/certificates", certificatesRouter(store, content, integration.mode === "academy", evidence));
   app.use("/api/classroom", classroomRouter(groups, store, content, integration.mode === "academy"));
   app.use("/api/drafts", draftsRouter(store, integration.mode === "academy", (platform, id) => {
     const configuration = content.configurationExercise(id);
@@ -95,6 +99,7 @@ export function createApp(store: PlatformStore, content = new ContentStore(":mem
   app.use("/api/scenarios", createScenariosRouter(content));
   app.use("/api/submissions", createSubmissionsRouter(id => content.policyExercise(id)?.scenario ?? getScenarioById(id)));
   app.use("/api/interface-submissions", interfaceSubmissionsRouter);
+  app.use("/api/routing-submissions", routingSubmissionsRouter);
   app.use("/api/port-submissions", portSubmissionsRouter);
   app.use("/api/knowledge-check", knowledgeCheckRouter);
   app.use("/api/pan", panRouter);

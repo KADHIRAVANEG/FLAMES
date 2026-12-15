@@ -92,3 +92,5 @@ The **Completion certificates** section edits independent FortiGate/Palo Alto te
 ## Additional exercise tools
 
 Physical-port and PAN interface configuration families are available in the lesson type selector. **Visual exercise topology** supplies node/connection forms and a student-safe preview; see [configuration tools](CONFIGURATION_TOOLS.md) and [builder families](CONFIGURATION_EXERCISE_BUILDER.md).
+
+Staff can search issued certificates and create a corrected replacement with a mandatory reason. Previous snapshots are retained privately. Invalid design values are caught and displayed in the editor; failed settings loads offer a retry. See [certificate corrections](CERTIFICATES.md).

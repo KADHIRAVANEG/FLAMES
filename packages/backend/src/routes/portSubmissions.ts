@@ -1,3 +1,4 @@
+import { recordPassed } from "../progress/evidence";
 import { Router } from "express";
 import { gradePortSubmission, ALL_PORT_SCENARIOS, portFinalScenario, type PortGradingReport } from "@fortisim/engine";
 import { tutorHint, TUTOR_RULES, type TutorHint } from "../services/tutor";
@@ -28,7 +29,9 @@ portSubmissionsRouter.post("/:scenarioId/grade", (req, res) => {
   try {
     const submission = parsePortSubmission(req.body);
     ensureScenarioMatches(req.params.scenarioId, submission.scenarioId);
-    res.json(gradePortSubmission(scenario, submission));
+    const report = gradePortSubmission(scenario, submission);
+    recordPassed(res,"fortigate",scenario.id,report.overallPassed);
+    res.json(report);
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Invalid submission" });
   }
@@ -45,6 +48,7 @@ portSubmissionsRouter.post("/:scenarioId/feedback", async (req, res) => {
   } catch (err) {
     return res.status(400).json({ error: err instanceof Error ? err.message : "Invalid submission" });
   }
+  recordPassed(res,"fortigate",scenario.id,report.overallPassed);
   if (report.overallPassed) return res.json({ report });
   const hint = await getAiFeedback(scenario.title, report);
   res.json({ report, aiRemark: hint.text, remarkSource: hint.source });

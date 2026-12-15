@@ -1,3 +1,4 @@
+import { apiJson } from "../../api/http";
 import { TaskTopology } from "../../components/policyObjects/TaskTopology";
 import { PacketExplorer } from "../../components/configuration/PacketExplorer";
 import { focusConfigurationRow } from "../../components/configuration/DecisionTrace";
@@ -39,10 +40,13 @@ export function RoutingPage({ session }: { session: ReturnType<typeof useScenari
     setNewDest(""); setNewGw("");
   }
 
-  function grade() {
-    const report = evaluateRoutingConfiguration({ staticRoutes: routes, sdwanMembers: [], sdwanRules: [] }, staticRoutingScenario.expectedConfig);
-    setResults(report);
-    if (report.success) session.markTaskComplete(scenarioId);
+  async function grade() {
+    setError(null);
+    try {
+      const report = await apiJson<RoutingEvaluationResult>(`/api/routing-submissions/${scenarioId}/grade`, {config: routes});
+      setResults(report);
+      if(report.success) session.markTaskComplete(scenarioId);
+    } catch(error) { setError(error instanceof Error ? error.message : "Routing check unavailable."); }
   }
 
   return (

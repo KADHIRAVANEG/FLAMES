@@ -101,7 +101,7 @@ export const getKnowledgeCheck = async (req: Request, res: Response) => {
 
   try {
     const question = await generateKnowledgeCheck(taskId, meta.title, meta.concept);
-    res.json({ ...hideAnswer(shuffleChoices(question)), source: question.source ?? "ai" });
+    res.json({ ...hideAnswer(shuffleChoices(question), {owner:res.locals.completionOwner,vendor:"fortigate",taskId:req.params.taskId}), source: question.source ?? "ai" });
   } catch (err: unknown) {
     res.status(503).json({ error: "Knowledge checks are unavailable. Your lab configuration is still usable." });
   }
@@ -109,7 +109,7 @@ export const getKnowledgeCheck = async (req: Request, res: Response) => {
 
 export const answerKnowledgeCheck = (req: Request, res: Response) => {
   try {
-    res.json({ correct: checkAnswer(req.body?.questionId, req.body?.selectedIndex) });
+    res.json({ correct: checkAnswer(req.body?.questionId, req.body?.selectedIndex, {owner:res.locals.completionOwner,vendor:"fortigate"}, binding => res.locals.recordCompletion?.(binding.vendor,binding.taskId,"knowledge-check")) });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Invalid answer" });
   }

@@ -1,0 +1,51 @@
+name: flames-standalone
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: Dockerfile.production
+      target: backend
+    environment:
+      NODE_ENV: production
+      PLATFORM_MODE: standalone
+      DATABASE_PATH: /data/fortisim.sqlite
+      CONTENT_DATABASE_PATH: /data/content.sqlite
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set the exact Vercel frontend HTTPS origin}
+      AUTH_REQUIRED: "true"
+      TRUST_PROXY: "1"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      INSTRUCTOR_EMAIL: ${INSTRUCTOR_EMAIL:?Set an instructor email}
+      INSTRUCTOR_PASSWORD: ${INSTRUCTOR_PASSWORD:?Set a unique instructor password of at least 12 characters}
+      NVIDIA_NIM_BASE_URL: ${NVIDIA_NIM_BASE_URL:-}
+      NVIDIA_NIM_API_KEY: ${NVIDIA_NIM_API_KEY:-}
+      NVIDIA_NIM_MODEL: ${NVIDIA_NIM_MODEL:-}
+    volumes:
+      - standalone-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+  gateway:
+    image: caddy:2-alpine
+    environment:
+      API_HOSTNAME: ${API_HOSTNAME:?Set a DNS hostname pointing to this server}
+      TLS_EMAIL: ${TLS_EMAIL:?Set an operator email for TLS}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+      - tls-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  standalone-data:
+  tls-data:
+  tls-config:

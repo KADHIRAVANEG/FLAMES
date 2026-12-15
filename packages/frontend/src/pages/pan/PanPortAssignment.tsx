@@ -1,3 +1,5 @@
+import { PAN_PORT_EXERCISES } from "@fortisim/engine";
+import { apiJson } from "../../api/http";
 import { TaskTopology } from "../../components/policyObjects/TaskTopology";
 import { useSimulatorDraft } from "../../drafts/useSimulatorDraft";
 import { DraftWorkspace } from "../../drafts/DraftWorkspace";
@@ -10,38 +12,7 @@ import { Section } from "../../components/ui/primitives";
 import { Icon } from "../../components/ui/Icon";
 import { PanChassisDiagram, PanPortZone, PanPortAssignment as PPA, PAN_ZONE_COLORS } from "../../components/policyObjects/PanChassisDiagram";
 
-type Check = { desc: string; fn: (p: PPA[]) => boolean };
-const zoneOf = (p: PPA[], id: string) => p.find(x => x.id === id)?.zone;
-const inZone = (id: string, zone: PanPortZone): Check => ({ desc: `${id} in ${zone}`, fn: p => zoneOf(p, id) === zone });
-const othersUnassigned = (used: string[]): Check => ({
-  desc: "All other data ports left unassigned",
-  fn: p => p.filter(x => x.id.startsWith("ethernet") && !used.includes(x.id)).every(x => x.zone === "unassigned"),
-});
-
-const SCENARIOS: { id: string; title: string; description: string; checks: Check[] }[] = [
-  {
-    id: "pan-port-01",
-    title: "Basic Port Assignment",
-    description: "Assign ethernet1/1 to Untrust (WAN) and ethernet1/2 to Trust (LAN). Leave others unassigned.",
-    checks: [
-      inZone("ethernet1/1", "Untrust"),
-      inZone("ethernet1/2", "Trust"),
-      othersUnassigned(["ethernet1/1", "ethernet1/2"]),
-    ],
-  },
-  {
-    id: "pan-port-02",
-    title: "DMZ & HA Assignment",
-    description: "Keep eth1/1 Untrust and eth1/2 Trust. Add eth1/3 as DMZ and eth1/6 as HA. Leave the remaining data ports unassigned.",
-    checks: [
-      inZone("ethernet1/1", "Untrust"),
-      inZone("ethernet1/2", "Trust"),
-      inZone("ethernet1/3", "DMZ"),
-      inZone("ethernet1/6", "HA"),
-      othersUnassigned(["ethernet1/1", "ethernet1/2", "ethernet1/3", "ethernet1/6"]),
-    ],
-  },
-];
+const SCENARIOS = PAN_PORT_EXERCISES;
 
 const INIT_PORTS: PPA[] = [
   ...Array.from({ length: 8 }, (_, i): PPA => ({ id: `ethernet1/${i + 1}`, zone: "unassigned", label: `eth1/${i + 1}` })),
@@ -65,23 +36,26 @@ export function PanPortAssignment({ session }: { session: PanSession }) {
   useEffect(() => { setResults(null); }, [ports]);
 
   const passed = results?.filter(r => r.pass).length ?? 0;
-  const total = scenario.checks.length;
+  const total = scenario.checks.length + 1;
+  const [gradeError,setGradeError]=useState<string|null>(null);
 
   function onChangeZone(id: string, newZone: PanPortZone) {
     setPorts(prev => prev.map(p => p.id === id && !p.locked ? { ...p, zone: newZone } : p));
     setResults(null);
   }
 
-  function grade() {
-    const res = scenario.checks.map(c => ({ desc: c.desc, pass: c.fn(ports) }));
-    setResults(res);
-    if (res.every(r => r.pass)) {
-      session.markTaskComplete(scenario.id);
-    }
+  async function grade() {
+    setGradeError(null);
+    try {
+      const report=await apiJson<{results:{desc:string;pass:boolean}[];overallPassed:boolean}>(`/api/pan/grade/${scenario.id}`,{config:ports});
+      setResults(report.results);
+      if(report.overallPassed)session.markTaskComplete(scenario.id);
+    }catch(error){setGradeError(error instanceof Error?error.message:"Port check unavailable.");}
   }
 
   return (
     <LessonFrame title={scenario.title} brief={scenario.description}>
+      {gradeError&&<p role="alert" className="mb-4 text-danger">{gradeError}</p>}
       <DraftWorkspace draft={persisted.controls}>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6">

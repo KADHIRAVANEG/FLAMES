@@ -1,3 +1,4 @@
+import { recordPassed } from "../progress/evidence";
 import { Request, Response } from "express";
 import { gradeSubmission, type Scenario } from "@fortisim/engine";
 import { getScenarioById } from "../scenarios/registry";
@@ -17,7 +18,9 @@ const gradeScenario = (req: Request, res: Response) => {
   try {
     const submission = parseStudentSubmission(req.body);
     ensureScenarioMatches(req.params.scenarioId, submission.scenarioId);
-    res.json(studentReport(gradeSubmission(scenario, submission)));
+    const report = gradeSubmission(scenario, submission);
+    recordPassed(res,"fortigate",scenario.id,report.overallPassed);
+    res.json(studentReport(report));
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Invalid submission" });
   }
@@ -37,6 +40,7 @@ const gradeWithFeedback = async (req: Request, res: Response) => {
     return res.status(400).json({ error: err instanceof Error ? err.message : "Invalid submission" });
   }
 
+  recordPassed(res,"fortigate",scenario.id,report.overallPassed);
   if (report.overallPassed) {
     return res.json({ report: studentReport(report) });
   }

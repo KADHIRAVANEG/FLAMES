@@ -10,6 +10,7 @@ Run npm commands from the repository root. Script paths remain stable because Co
 | `prepare-learning.cjs` | `npm run docs:learning`: generates the task handbook from current curriculum and shared learning source |
 | `check-docs.cjs` | `npm run docs:check`: validates local Markdown link targets in active docs and package/script guides |
 | `sync-academy-contract.mjs` | `npm run sync:academy`: generates the companion Academy simulator validator from engine `progress/drafts.ts` |
+| `configure-vercel-proxy.cjs` | Generates a new validated static Vercel configuration for an approved HTTPS API; see [persistent backend](../docs/PERSISTENT_BACKEND.md) |
 | `configure-academy.mjs` | Generates local Academy-mode settings; see its usage and the integration guide before invoking |
 | `create-admin.cjs` | `npm run admin:create`: interactive instructor creation/recovery using configured account storage |
 | `data-backup.cjs` | `npm run data:backup` / `npm run data:restore`: explicit backup/restore operator workflows |

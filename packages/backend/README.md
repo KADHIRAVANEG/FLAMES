@@ -20,3 +20,5 @@ Run `npm ci` at the root, copy `.env.example` to `.env` in this package, then us
 Standalone account storage and content/classroom storage are separate SQLite responsibilities. Academy owns identities, completion and simulator drafts in integrated mode; FLAMES still persists authored content and learning-guide settings. Never send provider credentials or private authored reference definitions to student clients.
 
 Read [architecture](../../docs/ARCHITECTURE.md), [diagnostics/migrations](../../docs/DIAGNOSTICS_AND_MIGRATIONS.md), [administration](../../docs/ADMIN_CONTENT.md) and [operations](../../docs/OPERATIONS_RUNBOOK.md).
+
+`npm run build -w @fortisim/backend` also type-checks the root Vercel entry point using `tsconfig.entrypoint.json`. Development uses the existing shared engine/API supervisor; the retired `ts-node-dev` dependency is removed. Server-observed completion evidence and certificate replacement audits live in the content database. Include them in coordinated backups.
