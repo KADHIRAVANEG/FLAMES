@@ -1,14 +1,200 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CERTIFICATE_NOTE, type CertificateDetails, type CertificateTemplate, type CertificateVendor } from '@fortisim/engine';
-import { useAccount } from '../hooks/useAccount';
-import { apiFetch, readApiJson } from '../api/http';
-import { SiteLayout } from '../components/shell/SiteLayout';
-import { CertificatePreview } from '../components/certificates/CertificatePreview';
-interface Result { eligible:boolean;completed?:number;required:number;remaining:number;needsRollNumber?:boolean;details?:CertificateDetails;template?:CertificateTemplate;svg?:string; }
-export function CertificatesPage(){
- const {user,loading}=useAccount();const [results,setResults]=useState<Partial<Record<CertificateVendor,Result>>>({});const [error,setError]=useState('');const [attempt,setAttempt]=useState(0);
- useEffect(()=>{let active=true;setResults({});setError('');if(user)Promise.all((['fortigate','paloalto'] as const).map(async vendor=>{const r=await apiFetch('/api/certificates/'+vendor);const data=await readApiJson(r);if(!r.ok)throw new Error(data.error||'Certificates unavailable.');return [vendor,data] as const;})).then(items=>{if(active)setResults(Object.fromEntries(items));}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[user,attempt]);
- function download(vendor:CertificateVendor,result:Result){if(!result.svg)return;const url=URL.createObjectURL(new Blob([result.svg],{type:'image/svg+xml'}));const a=document.createElement('a');a.href=url;a.download=`FLAMES-${vendor}-${result.details?.id}.svg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- return <SiteLayout wide><h1 className="text-3xl font-semibold">Your completion certificates</h1><p className="mt-3 max-w-2xl text-muted">Complete every required task in a vendor course to receive its internal college e-certificate. Your roll number must be present in your student profile.</p><p className="mt-3 text-xs text-muted">{CERTIFICATE_NOTE}</p>{loading?<p role="status" className="mt-6">Checking your account…</p>:!user?<Link className="btn-primary mt-6" to="/account">Sign in to view certificates</Link>:error?<div role="alert" className="mt-6">{error}<button className="btn-secondary ml-3" onClick={()=>setAttempt(a=>a+1)}>Retry certificates</button></div>:<div className="grid lg:grid-cols-2 gap-6 mt-8">{(['fortigate','paloalto'] as const).map(vendor=>{const result=results[vendor];return <section key={vendor} className="card p-5 min-w-0"><h2 className="text-xl font-semibold mb-4">{vendor==='fortigate'?'FortiGate':'Palo Alto'}</h2>{!result?<p role="status">Checking completion…</p>:result.eligible&&result.template&&result.details?<><CertificatePreview template={result.template} details={result.details}/><button className="btn-primary mt-5" onClick={()=>download(vendor,result)}>Download {vendor==='fortigate'?'FortiGate':'Palo Alto'} certificate</button><p className="text-xs text-muted mt-3">{CERTIFICATE_NOTE}</p></>:<><p>{result.completed} of {result.required} required tasks completed.</p>{result.needsRollNumber&&<p className="mt-3 text-sm text-muted">Ask staff to add your roll number to your student profile.</p>}<Link className="btn-secondary mt-5" to={'/'+vendor}>Continue course</Link></>}</section>;})}</div>}</SiteLayout>;
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { CERTIFICATE_NOTE, type CertificateVendor } from "@fortisim/engine";
+import { useAccount } from "../hooks/useAccount";
+import { SiteLayout } from "../components/shell/SiteLayout";
+import { CertificatePreview } from "../components/certificates/CertificatePreview";
+import {
+  certificateRequest,
+  downloadPdf,
+  downloadSvg,
+  type CertificateResult,
+} from "../certificates/api";
+const vendors = ["fortigate", "paloalto"] as const;
+export function CertificatesPage() {
+  const { user, loading } = useAccount();
+  const [results, setResults] = useState<
+    Partial<Record<CertificateVendor, CertificateResult>>
+  >({});
+  const [errors, setErrors] = useState<
+    Partial<Record<CertificateVendor, string>>
+  >({});
+  const [busy, setBusy] = useState<CertificateVendor | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const generation = useRef(0);
+  useEffect(() => {
+    const current = ++generation.current;
+    setResults({});
+    setErrors({});
+    setBusy(null);
+    if (user)
+      for (const vendor of vendors) {
+        void certificateRequest<CertificateResult>("/" + vendor)
+          .then((result) => {
+            if (current === generation.current)
+              setResults((previous) => ({ ...previous, [vendor]: result }));
+          })
+          .catch((error) => {
+            if (current === generation.current)
+              setErrors((previous) => ({
+                ...previous,
+                [vendor]: error.message,
+              }));
+          });
+      }
+    return () => {
+      generation.current++;
+    };
+  }, [user, attempt]);
+  async function perform(
+    vendor: CertificateVendor,
+    operation: () => Promise<void>,
+  ) {
+    const current = generation.current;
+    setBusy(vendor);
+    setErrors((previous) => ({ ...previous, [vendor]: undefined }));
+    try {
+      await operation();
+    } catch (error) {
+      if (current === generation.current)
+        setErrors((previous) => ({
+          ...previous,
+          [vendor]:
+            error instanceof Error
+              ? error.message
+              : "Certificate action failed.",
+        }));
+    } finally {
+      if (current === generation.current) setBusy(null);
+    }
+  }
+  async function issue(vendor: CertificateVendor) {
+    const current = generation.current;
+    const result = await certificateRequest<CertificateResult>(
+      "/" + vendor,
+      "POST",
+      {},
+    );
+    if (current === generation.current)
+      setResults((previous) => ({ ...previous, [vendor]: result }));
+  }
+  return (
+    <SiteLayout wide>
+      <h1 className="text-3xl font-semibold">Your completion certificates</h1>
+      <p className="mt-3 max-w-2xl text-muted">
+        Complete every required task in a vendor course and have your roll
+        number added by staff. Then issue your internal college completion
+        record here.
+      </p>
+      <p className="mt-3 text-xs text-muted">{CERTIFICATE_NOTE}</p>
+      {loading ? (
+        <p role="status" className="mt-6">
+          Checking your account…
+        </p>
+      ) : !user ? (
+        <Link className="btn-primary mt-6" to="/account">
+          Sign in to view certificates
+        </Link>
+      ) : (
+        <div className="grid lg:grid-cols-2 gap-6 mt-8">
+          {vendors.map((vendor) => {
+            const result = results[vendor];
+            const title = vendor === "fortigate" ? "FortiGate" : "Palo Alto";
+            return (
+              <section key={vendor} className="card p-5 min-w-0">
+                <h2 className="text-xl font-semibold mb-4">{title}</h2>
+                {errors[vendor] && (
+                  <p role="alert" className="mb-4 text-danger">
+                    {errors[vendor]}{" "}
+                    <button
+                      className="btn-secondary btn-sm"
+                      onClick={() => setAttempt((value) => value + 1)}
+                    >
+                      Retry certificates
+                    </button>
+                  </p>
+                )}
+                {!result ? (
+                  !errors[vendor] && <p role="status">Checking completion…</p>
+                ) : result.issued && result.template && result.details ? (
+                  <>
+                    <CertificatePreview
+                      template={result.template}
+                      details={result.details}
+                    />
+                    <div className="flex flex-wrap gap-3 mt-5">
+                      <button
+                        disabled={!!busy}
+                        className="btn-primary"
+                        onClick={() =>
+                          void perform(vendor, () =>
+                            downloadPdf(vendor, result),
+                          )
+                        }
+                      >
+                        Download {title} certificate (PDF)
+                      </button>
+                      <button
+                        disabled={!!busy}
+                        className="btn-secondary"
+                        onClick={() =>
+                          void perform(vendor, async () =>
+                            downloadSvg(vendor, result),
+                          )
+                        }
+                      >
+                        Download SVG
+                      </button>
+                    </div>
+                    <p className="text-xs text-muted mt-3">
+                      {CERTIFICATE_NOTE}
+                    </p>
+                  </>
+                ) : result.eligible ? (
+                  <>
+                    <p>
+                      Every required task has verified completion. Your
+                      certificate is ready to issue.
+                    </p>
+                    <button
+                      disabled={!!busy}
+                      className="btn-primary mt-5"
+                      onClick={() => void perform(vendor, () => issue(vendor))}
+                    >
+                      Issue {title} certificate
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      {result.completed} of {result.required} required tasks
+                      completed.
+                    </p>
+                    <p className="text-sm text-muted mt-2">
+                      {result.verified} have a saved server check. Recheck older
+                      completed tasks to qualify for a new certificate.
+                    </p>
+                    {result.needsRollNumber && (
+                      <p className="mt-3 text-sm text-muted">
+                        Ask staff to add your roll number to your student
+                        profile.
+                      </p>
+                    )}
+                    <Link className="btn-secondary mt-5" to={"/" + vendor}>
+                      Continue course
+                    </Link>
+                  </>
+                )}
+                {busy === vendor && (
+                  <p role="status" className="mt-3 text-sm text-muted">
+                    Preparing certificate…
+                  </p>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </SiteLayout>
+  );
 }

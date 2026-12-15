@@ -1,14 +1,14 @@
 import { TaskTopology } from "../../components/policyObjects/TaskTopology";
 import { useSimulatorDraft } from "../../drafts/useSimulatorDraft";
 import { DraftWorkspace } from "../../drafts/DraftWorkspace";
-import { gradePanInterfaces } from "../../course/panInterfaceGrader";
+
 import { type TutorSource } from "../../components/TutorSourceTag";
 import { LessonFrame } from "../../components/shell/LessonFrame";
 import { CheckYourWork, ConsoleFrame } from "../../components/lesson/LessonParts";
 import { KnowledgeCheckCard } from "../../components/HardQuestionCard";
 import { Callout } from "../../components/ui/primitives";
 import { Icon } from "../../components/ui/Icon";
-import { apiFetch } from "../../api/http";
+import { apiJson, apiFetch } from "../../api/http";
 import { lazy, Suspense, useState, useRef, useEffect } from "react";
 import { PanSession } from "../../hooks/usePanSession";
 
@@ -53,6 +53,7 @@ export function PanInterfaces({ session }: { session: PanSession }) {
   const [editVal, setEditVal] = useState<Partial<Interface>>({});
   
   const [results, setResults] = useState<{desc:string;pass:boolean}[]|null>(null);
+  const [gradeError,setGradeError]=useState<string|null>(null);
   const [aiFeedback, setAiFeedback] = useState<string|null>(null);
   const [aiSource, setAiSource] = useState<TutorSource|null>(null);
   const [loadingFeedback, setLoadingFeedback] = useState(false);
@@ -78,10 +79,13 @@ export function PanInterfaces({ session }: { session: PanSession }) {
     setEditing(null);
   }
 
-  function grade() {
+  async function grade() {
+    setGradeError(null);
     const generation = ++feedbackGeneration.current;
     setAiFeedback(null); setAiSource(null); setLoadingFeedback(false);
-    const checks = gradePanInterfaces(ifaces);
+    let checks:{desc:string;pass:boolean}[];
+    try { const report=await apiJson<{results:{desc:string;pass:boolean}[]}>(`/api/pan/grade/${scenarioId}`,{config:ifaces}); if(generation!==feedbackGeneration.current)return; checks=report.results; }
+    catch(error){if(generation===feedbackGeneration.current){setGradeError(error instanceof Error?error.message:"Interface check unavailable.");setAiSource(null);}return;}
     setResults(checks);
     if (checks.every(c => c.pass)) {
       session.markTaskComplete(scenarioId);
@@ -109,6 +113,7 @@ export function PanInterfaces({ session }: { session: PanSession }) {
       brief={<>Configure the PA-220 for a small branch. Make <code>ethernet1/1</code> a Layer 3 interface in <b>Untrust</b> with <code>203.0.113.1/30</code>, and <code>ethernet1/2</code> a Layer 3 interface in <b>Trust</b> with <code>10.0.0.1/24</code>. Give the out-of-band <code>MGT</code> port <code>192.168.1.1/24</code>.</>}
       hint="The MGT port is separate from the data plane, so think about whether it should belong to a security zone at all."
     >
+      {gradeError&&<p role="alert" className="mb-4 text-danger">{gradeError}</p>}
       <DraftWorkspace draft={persisted.controls}>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6">
