@@ -2,6 +2,16 @@
 
 A firewall learning platform with FortiGate-style and Palo Alto-style consoles, 48 native tasks, instructor-authored lessons, packet explanations and interactive 3D hardware. FLAMES simulates configuration and traffic decisions; it does not configure real appliances.
 
+## Demo video
+
+Click the preview to watch the real, captioned demonstration.
+
+<p align="center">
+  <a href="docs/media/fortisim-demo.mp4">
+    <img src="docs/media/fortisim-demo.gif" alt="FLAMES firewall policy lesson video preview" width="920">
+  </a>
+</p>
+
 [Learning handbook](docs/LEARNING_HANDBOOK.md) · [Documentation](docs/README.md) · [Repository map](docs/REPOSITORY_STRUCTURE.md) · [Work plan](TODO.md) · [Change history](updation.md)
 
 ## Run locally
